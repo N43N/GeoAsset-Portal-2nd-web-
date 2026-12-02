@@ -1,0 +1,229 @@
+<x-app-layout>
+    <x-slot name="header">
+        <div class="flex items-center justify-between">
+            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+                Spatial Asset Registry — Nilai Operations
+            </h2>
+            <span class="text-xs px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 font-medium uppercase">
+                Role: {{ auth()->user()->role }}
+            </span>
+        </div>
+    </x-slot>
+
+    <div class="py-6">
+        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+
+            @if (session('status'))
+                <div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
+                    {{ session('status') }}
+                </div>
+            @endif
+
+            @if ($errors->any())
+                <div class="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
+                    <ul class="list-disc list-inside">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="bg-white p-5 rounded-lg shadow-sm border border-gray-200">
+                    <h3 class="font-semibold text-gray-800 mb-1">Register New Asset</h3>
+                    <p class="text-xs text-gray-500 mb-4">Click anywhere on the map to auto-fill WGS84 coordinates.</p>
+
+                    <form method="POST" action="{{ route('assets.store') }}" class="space-y-3">
+                        @csrf
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700">Asset Code</label>
+                            <input type="text" name="asset_code" placeholder="AST-NL-004" required
+                                class="mt-1 block w-full rounded-md border-gray-300 text-sm shadow-sm">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700">Asset Name</label>
+                            <input type="text" name="name" placeholder="Jalan BBN 1/2 Lamp Post" required
+                                class="mt-1 block w-full rounded-md border-gray-300 text-sm shadow-sm">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs font-medium text-gray-700">Category</label>
+                                <select name="category" class="mt-1 block w-full rounded-md border-gray-300 text-sm shadow-sm">
+                                    <option value="Streetlight">Streetlight</option>
+                                    <option value="Drainage">Drainage</option>
+                                    <option value="Telco Tower">Telco Tower</option>
+                                    <option value="Client Site">Client Site</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-700">Status</label>
+                                <select name="status" class="mt-1 block w-full rounded-md border-gray-300 text-sm shadow-sm">
+                                    <option value="Operational">Operational</option>
+                                    <option value="Needs Repair">Needs Repair</option>
+                                    <option value="Under Maintenance">Under Maintenance</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs font-medium text-gray-700">Latitude</label>
+                                <input type="text" id="lat-input" name="latitude" value="2.8185000" required
+                                    class="mt-1 block w-full rounded-md border-gray-300 text-sm bg-gray-50 shadow-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-700">Longitude</label>
+                                <input type="text" id="lng-input" name="longitude" value="101.7972000" required
+                                    class="mt-1 block w-full rounded-md border-gray-300 text-sm bg-gray-50 shadow-sm">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700">Field Notes</label>
+                            <textarea name="notes" rows="2" placeholder="Optional condition notes..."
+                                class="mt-1 block w-full rounded-md border-gray-300 text-sm shadow-sm"></textarea>
+                        </div>
+
+                        <button type="submit"
+                            class="w-full py-2 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-md shadow-sm">
+                            Save Spatial Asset
+                        </button>
+                    </form>
+                </div>
+
+                <div class="lg:col-span-2 bg-white p-3 rounded-lg shadow-sm border border-gray-200 flex flex-col">
+                    <div id="asset-map" class="w-full h-[460px] rounded-md z-0"></div>
+                    <div class="mt-2 flex items-center gap-4 text-xs text-gray-600 px-1">
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span> Operational</span>
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-red-500 inline-block"></span> Needs Repair</span>
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span> Under Maintenance</span>
+                    </div>
+                </div>
+            </div>
+
+                        <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+                <div class="px-5 py-3 border-b border-gray-200">
+                    <h3 class="font-semibold text-gray-800 text-sm">Registered Infrastructure Assets ({{ $assets->count() }})</h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200 text-sm">
+                        <thead class="bg-gray-50 text-xs uppercase text-gray-500">
+                            <tr>
+                                <th class="px-4 py-2.5 text-left">Code</th>
+                                <th class="px-4 py-2.5 text-left">Name</th>
+                                <th class="px-4 py-2.5 text-left">Category</th>
+                                <th class="px-4 py-2.5 text-left">Coordinates</th>
+                                <th class="px-4 py-2.5 text-left">Status</th>
+                                <th class="px-4 py-2.5 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            @foreach ($assets as $asset)
+                                <tr class="hover:bg-gray-50">
+                                    <td class="px-4 py-2.5 font-mono text-xs font-semibold text-indigo-600">{{ $asset->asset_code }}</td>
+                                    <td class="px-4 py-2.5 font-medium text-gray-900">{{ $asset->name }}</td>
+                                    <td class="px-4 py-2.5 text-gray-600">{{ $asset->category }}</td>
+                                    <td class="px-4 py-2.5 font-mono text-xs text-gray-500">
+                                        {{ number_format($asset->latitude, 5) }}, {{ number_format($asset->longitude, 5) }}
+                                    </td>
+                                    <td class="px-4 py-2.5">
+                                        <form method="POST" action="{{ route('assets.update', $asset) }}" class="inline-flex items-center gap-1.5">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="name" value="{{ $asset->name }}">
+                                            <input type="hidden" name="category" value="{{ $asset->category }}">
+                                            <input type="hidden" name="notes" value="{{ $asset->notes }}">
+                                            <select name="status" onchange="this.form.submit()" class="rounded border-gray-300 text-xs py-1">
+                                                @foreach (['Operational', 'Needs Repair', 'Under Maintenance'] as $st)
+                                                    <option value="{{ $st }}" @selected($asset->status === $st)>{{ $st }}</option>
+                                                @endforeach
+                                            </select>
+                                        </form>
+                                    </td>
+                                    <td class="px-4 py-2.5 text-right space-x-2">
+                                        <button type="button" onclick="flyToAsset({{ $asset->latitude }}, {{ $asset->longitude }})"
+                                            class="text-xs text-indigo-600 hover:underline font-medium">
+                                            Locate
+                                        </button>
+
+                                        @if (auth()->user()->isAdmin())
+                                            <form method="POST" action="{{ route('assets.destroy', $asset) }}" class="inline"
+                                                onsubmit="return confirm('Delete this asset?')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="text-xs text-red-600 hover:underline font-medium">
+                                                    Delete
+                                                </button>
+                                            </form>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const center = [2.8185, 101.7972];
+            const map = L.map('asset-map').setView(center, 14);
+
+            const proto = 'ht' + 'tps:';
+            const tilePath = [proto, '', '{s}.tile.openstreetmap.org', '{z}', '{x}', '{y}.png'].join('/');
+
+            L.tileLayer(tilePath, {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(map);
+
+            const assets = @json($assets);
+            const statusColors = {
+                'Operational': '#10b981',
+                'Needs Repair': '#ef4444',
+                'Under Maintenance': '#f59e0b'
+            };
+
+            assets.forEach(asset => {
+                const color = statusColors[asset.status] || '#6366f1';
+                const popupHtml = '<strong>' + asset.asset_code + ': ' + asset.name + '</strong><br>' + asset.category + ' &bull; <em>' + asset.status + '</em>';
+
+                L.circleMarker([asset.latitude, asset.longitude], {
+                    radius: 9,
+                    fillColor: color,
+                    color: '#ffffff',
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 0.9
+                })
+                .addTo(map)
+                .bindPopup(popupHtml);
+            });
+
+            let draftPin = null;
+            map.on('click', (e) => {
+                const lat = e.latlng.lat.toFixed(7);
+                const lng = e.latlng.lng.toFixed(7);
+                document.getElementById('lat-input').value = lat;
+                document.getElementById('lng-input').value = lng;
+
+                if (draftPin) {
+                    draftPin.setLatLng(e.latlng);
+                } else {
+                    draftPin = L.marker(e.latlng).addTo(map).bindPopup('New Asset Location').openPopup();
+                }
+            });
+
+            window.flyToAsset = (lat, lng) => {
+                map.flyTo([lat, lng], 17);
+            };
+        });
+    </script>
+
+</x-app-layout>
