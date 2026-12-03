@@ -94,8 +94,32 @@
                     </form>
                 </div>
 
-                <div class="lg:col-span-2 bg-white p-3 rounded-lg shadow-sm border border-gray-200 flex flex-col">
-                    <div id="asset-map" class="w-full h-[460px] rounded-md z-0"></div>
+            <div class="lg:col-span-2 bg-white p-3 rounded-lg shadow-sm border border-gray-200 flex flex-col">
+                
+                <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <select id="filter-category" class="w-40 rounded-md border-gray-300 text-xs py-1.5 pr-8">
+                            <option value="">All Categories</option>
+                            <option value="Streetlight">Streetlight</option>
+                            <option value="Drainage">Drainage</option>
+                            <option value="Telco Tower">Telco Tower</option>
+                            <option value="Client Site">Client Site</option>
+                        </select>
+
+                        <select id="filter-status" class="w-44 rounded-md border-gray-300 text-xs py-1.5 pr-8">
+                            <option value="">All Statuses</option>
+                            <option value="Operational">Operational</option>
+                            <option value="Needs Repair">Needs Repair</option>
+                            <option value="Under Maintenance">Under Maintenance</option>
+                        </select>
+                    </div>
+
+                    <span id="visible-count" class="text-xs text-gray-500 font-medium">
+                        Showing {{ $assets->count() }} assets
+                    </span>
+                </div>
+                
+                <div id="asset-map" class="w-full h-[460px] rounded-md z-0"></div>
                     <div class="mt-2 flex items-center gap-4 text-xs text-gray-600 px-1">
                         <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span> Operational</span>
                         <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-red-500 inline-block"></span> Needs Repair</span>
@@ -104,7 +128,7 @@
                 </div>
             </div>
 
-                        <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
                 <div class="px-5 py-3 border-b border-gray-200">
                     <h3 class="font-semibold text-gray-800 text-sm">Registered Infrastructure Assets ({{ $assets->count() }})</h3>
                 </div>
@@ -122,7 +146,9 @@
                         </thead>
                         <tbody class="divide-y divide-gray-100">
                             @foreach ($assets as $asset)
-                                <tr class="hover:bg-gray-50">
+                                <tr class="hover:bg-gray-50 asset-row"
+                                    data-category="{{ $asset->category }}"
+                                    data-status="{{ $asset->status }}">
                                     <td class="px-4 py-2.5 font-mono text-xs font-semibold text-indigo-600">{{ $asset->asset_code }}</td>
                                     <td class="px-4 py-2.5 font-medium text-gray-900">{{ $asset->name }}</td>
                                     <td class="px-4 py-2.5 text-gray-600">{{ $asset->category }}</td>
@@ -184,27 +210,54 @@
             }).addTo(map);
 
             const assets = @json($assets);
+            const markerLayer = L.layerGroup().addTo(map);
             const statusColors = {
                 'Operational': '#10b981',
                 'Needs Repair': '#ef4444',
                 'Under Maintenance': '#f59e0b'
             };
 
-            assets.forEach(asset => {
-                const color = statusColors[asset.status] || '#6366f1';
-                const popupHtml = '<strong>' + asset.asset_code + ': ' + asset.name + '</strong><br>' + asset.category + ' &bull; <em>' + asset.status + '</em>';
+            function renderMapAndTable() {
+                const cat = document.getElementById('filter-category').value;
+                const st = document.getElementById('filter-status').value;
+                markerLayer.clearLayers();
 
-                L.circleMarker([asset.latitude, asset.longitude], {
-                    radius: 9,
-                    fillColor: color,
-                    color: '#ffffff',
-                    weight: 2,
-                    opacity: 1,
-                    fillOpacity: 0.9
-                })
-                .addTo(map)
-                .bindPopup(popupHtml);
-            });
+                let count = 0;
+                assets.forEach(asset => {
+                    const matchCat = !cat || asset.category === cat;
+                    const matchSt = !st || asset.status === st;
+                    if (!matchCat || !matchSt) return;
+
+                    count++;
+                    const color = statusColors[asset.status] || '#6366f1';
+                    const noteText = asset.notes ? '<br><small>' + asset.notes + '</small>' : '';
+                    const popupHtml = '<strong>' + asset.asset_code + ': ' + asset.name + '</strong>' +
+                        '<br>' + asset.category + ' &bull; <em>' + asset.status + '</em>' +
+                        '<br><small>' + Number(asset.latitude).toFixed(5) + ', ' + Number(asset.longitude).toFixed(5) + '</small>' +
+                        noteText;
+
+                    L.circleMarker([asset.latitude, asset.longitude], {
+                        radius: 9,
+                        fillColor: color,
+                        color: '#ffffff',
+                        weight: 2,
+                        opacity: 1,
+                        fillOpacity: 0.9
+                    }).addTo(markerLayer).bindPopup(popupHtml);
+                });
+
+                document.querySelectorAll('.asset-row').forEach(row => {
+                    const matchCat = !cat || row.dataset.category === cat;
+                    const matchSt = !st || row.dataset.status === st;
+                    row.style.display = (matchCat && matchSt) ? '' : 'none';
+                });
+
+                document.getElementById('visible-count').textContent = 'Showing ' + count + ' assets';
+            }
+
+            document.getElementById('filter-category').addEventListener('change', renderMapAndTable);
+            document.getElementById('filter-status').addEventListener('change', renderMapAndTable);
+            renderMapAndTable();
 
             let draftPin = null;
             map.on('click', (e) => {
