@@ -98,6 +98,9 @@
                 
                 <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
+                        <input type="text" id="filter-search" placeholder="Search code or name..."
+                        class="w-48 rounded-md border-gray-300 text-xs py-1.5">
+
                         <select id="filter-category" class="w-40 rounded-md border-gray-300 text-xs py-1.5 pr-8">
                             <option value="">All Categories</option>
                             <option value="Streetlight">Streetlight</option>
@@ -119,7 +122,7 @@
                     </span>
                 </div>
                 
-                <div id="asset-map" class="w-full h-[460px] rounded-md z-0"></div>
+                <div id="asset-map" style="height: 460px;" class="w-full rounded-md z-0"></div>
                     <div class="mt-2 flex items-center gap-4 text-xs text-gray-600 px-1">
                         <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span> Operational</span>
                         <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-red-500 inline-block"></span> Needs Repair</span>
@@ -147,6 +150,7 @@
                         <tbody class="divide-y divide-gray-100">
                             @foreach ($assets as $asset)
                                 <tr class="hover:bg-gray-50 asset-row"
+                                    data-search="{{ strtolower($asset->asset_code . ' ' . $asset->name) }}"
                                     data-category="{{ $asset->category }}"
                                     data-status="{{ $asset->status }}">
                                     <td class="px-4 py-2.5 font-mono text-xs font-semibold text-indigo-600">{{ $asset->asset_code }}</td>
@@ -170,10 +174,15 @@
                                         </form>
                                     </td>
                                     <td class="px-4 py-2.5 text-right space-x-2">
-                                        <button type="button" onclick="flyToAsset({{ $asset->latitude }}, {{ $asset->longitude }})"
-                                            class="text-xs text-indigo-600 hover:underline font-medium">
-                                            Locate
-                                        </button>
+                                            <button type="button" onclick="flyToAsset({{ $asset->latitude }}, {{ $asset->longitude }})"
+                                                class="text-xs text-indigo-600 hover:underline font-medium">
+                                                Locate
+                                            </button>
+
+                                            <button type="button" onclick='openEditModal(@json($asset))'
+                                                class="text-xs text-amber-600 hover:underline font-medium">
+                                                Edit
+                                            </button>
 
                                         @if (auth()->user()->isAdmin())
                                             <form method="POST" action="{{ route('assets.destroy', $asset) }}" class="inline"
@@ -193,6 +202,72 @@
                 </div>
             </div>
 
+            <!-- Edit Asset Modal -->
+            <div id="edit-modal" class="fixed inset-0 z-50 hidden bg-gray-900/50 flex items-center justify-center p-4">
+                <div class="bg-white rounded-lg shadow-xl max-w-md w-full p-5 space-y-4">
+                    <div class="flex items-center justify-between border-b pb-2">
+                        <h3 class="font-semibold text-gray-800 text-sm">Edit Asset (<span id="edit-code-label" class="font-mono text-indigo-600"></span>)</h3>
+                        <button type="button" onclick="closeEditModal()" class="text-gray-400 hover:text-gray-600 text-lg leading-none">&times;</button>
+                    </div>
+
+                    <form id="edit-asset-form" method="POST" action="" class="space-y-3">
+                        @csrf
+                        @method('PATCH')
+
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700">Asset Name</label>
+                            <input type="text" id="edit-name" name="name" required class="mt-1 block w-full rounded-md border-gray-300 text-sm">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs font-medium text-gray-700">Category</label>
+                                <select id="edit-category" name="category" class="mt-1 block w-full rounded-md border-gray-300 text-sm">
+                                    <option value="Streetlight">Street light</option>
+                                    <option value="Streetlight">Streetlight</option>
+                                    <option value="Drainage">Drainage</option>
+                                    <option value="Telco Tower">Telco Tower</option>
+                                    <option value="Client Site">Client Site</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-xs font-medium text-gray-700">Status</label>
+                                <select id="edit-status" name="status" class="mt-1 block w-full rounded-md border-gray-300 text-sm">
+                                    <option value="Operational">Operational</option>
+                                    <option value="Needs Repair">Needs Repair</option>
+                                    <option value="Under Maintenance">Under Maintenance</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs font-medium text-gray-700">Latitude</label>
+                                <input type="text" id="edit-lat" name="latitude" required class="mt-1 block w-full rounded-md border-gray-300 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-700">Longitude</label>
+                                <input type="text" id="edit-lng" name="longitude" required class="mt-1 block w-full rounded-md border-gray-300 text-sm">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700">Field Notes</label>
+                            <textarea id="edit-notes" name="notes" rows="2" class="mt-1 block w-full rounded-md border-gray-300 text-sm"></textarea>
+                        </div>
+
+                        <div class="flex justify-end gap-2 pt-2">
+                            <button type="button" onclick="closeEditModal()" class="px-3 py-1.5 text-xs rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50">
+                                Cancel
+                            </button>
+                            <button type="submit" class="px-4 py-1.5 text-xs rounded-md bg-indigo-600 hover:bg-indigo-700 text-white font-medium">
+                                Save Changes
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -218,15 +293,18 @@
             };
 
             function renderMapAndTable() {
+                const query = document.getElementById('filter-search').value.toLowerCase().trim();
                 const cat = document.getElementById('filter-category').value;
                 const st = document.getElementById('filter-status').value;
                 markerLayer.clearLayers();
 
                 let count = 0;
                 assets.forEach(asset => {
+                    const searchTarget = (asset.asset_code + ' ' + asset.name).toLowerCase();
+                    const matchQuery = !query || searchTarget.includes(query);
                     const matchCat = !cat || asset.category === cat;
                     const matchSt = !st || asset.status === st;
-                    if (!matchCat || !matchSt) return;
+                    if (!matchQuery || !matchCat || !matchSt) return;
 
                     count++;
                     const color = statusColors[asset.status] || '#6366f1';
@@ -247,14 +325,16 @@
                 });
 
                 document.querySelectorAll('.asset-row').forEach(row => {
+                    const matchQuery = !query || row.dataset.search.includes(query);
                     const matchCat = !cat || row.dataset.category === cat;
                     const matchSt = !st || row.dataset.status === st;
-                    row.style.display = (matchCat && matchSt) ? '' : 'none';
+                    row.style.display = (matchQuery && matchCat && matchSt) ? '' : 'none';
                 });
 
                 document.getElementById('visible-count').textContent = 'Showing ' + count + ' assets';
             }
 
+            document.getElementById('filter-search').addEventListener('input', renderMapAndTable);
             document.getElementById('filter-category').addEventListener('change', renderMapAndTable);
             document.getElementById('filter-status').addEventListener('change', renderMapAndTable);
             renderMapAndTable();
@@ -276,7 +356,22 @@
             window.flyToAsset = (lat, lng) => {
                 map.flyTo([lat, lng], 17);
             };
+
+            window.openEditModal = (asset) => {
+                document.getElementById('edit-code-label').textContent = asset.asset_code;
+                document.getElementById('edit-asset-form').action = '/assets/' + asset.id;
+                document.getElementById('edit-name').value = asset.name;
+                document.getElementById('edit-category').value = asset.category;
+                document.getElementById('edit-status').value = asset.status;
+                document.getElementById('edit-lat').value = asset.latitude;
+                document.getElementById('edit-lng').value = asset.longitude;
+                document.getElementById('edit-notes').value = asset.notes || '';
+                document.getElementById('edit-modal').classList.remove('hidden');
+            };
+
+            window.closeEditModal = () => {
+                document.getElementById('edit-modal').classList.add('hidden');
+            };
         });
     </script>
-
 </x-app-layout>
