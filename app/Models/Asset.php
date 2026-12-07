@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'user_id',
@@ -30,4 +31,10 @@ class Asset extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+        public function inspections(): HasMany
+    {
+        return $this->hasMany(Inspection::class)->latest('inspected_at');
+    }
+
 }

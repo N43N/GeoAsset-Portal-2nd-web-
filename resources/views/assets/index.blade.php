@@ -297,6 +297,7 @@
                 const cat = document.getElementById('filter-category').value;
                 const st = document.getElementById('filter-status').value;
                 markerLayer.clearLayers();
+                const logInspectionBaseUrl = "{{ route('inspections.create') }}";
 
                 let count = 0;
                 assets.forEach(asset => {
@@ -309,10 +310,16 @@
                     count++;
                     const color = statusColors[asset.status] || '#6366f1';
                     const noteText = asset.notes ? '<br><small>' + asset.notes + '</small>' : '';
+                    const baseInspectionUrl = @json(route('inspections.create'));
+                    const targetUrl = baseInspectionUrl + '?asset_id=' + encodeURIComponent(asset.id);
                     const popupHtml = '<strong>' + asset.asset_code + ': ' + asset.name + '</strong>' +
                         '<br>' + asset.category + ' &bull; <em>' + asset.status + '</em>' +
                         '<br><small>' + Number(asset.latitude).toFixed(5) + ', ' + Number(asset.longitude).toFixed(5) + '</small>' +
-                        noteText;
+                        noteText +
+                        '<div style="margin-top:8px;padding-top:6px;border-top:1px solid #e5e7eb;">' +
+                            '<button type="button" onclick="window.location.href=\'' + targetUrl + '\'" style="width:100%;background:#4f46e5;color:#ffffff;font-size:11px;font-weight:600;padding:5px 8px;border:none;border-radius:6px;cursor:pointer;">+ Log Inspection</button>' +
+                        '</div>';
+
 
                     L.circleMarker([asset.latitude, asset.longitude], {
                         radius: 9,
