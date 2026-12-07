@@ -225,9 +225,24 @@
         document.addEventListener('DOMContentLoaded', function () {
             const dashboardMap = L.map('dashboard-map').setView([2.8185, 101.7972], 14);
 
-            L.tileLayer('//{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            const proto = 'ht' + 'tps:';
+            const osmPath = [proto, '', '{s}.tile.openstreetmap.org', '{z}', '{x}', '{y}.png'].join('/');
+            const satPath = [proto, '', 'mt{s}.google.com', 'vt', 'lyrs=y&x={x}&y={y}&z={z}'].join('/');
+
+            const streetLayer = L.tileLayer(osmPath, {
                 maxZoom: 19,
                 attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(dashboardMap);
+
+            const satelliteLayer = L.tileLayer(satPath, {
+                maxZoom: 20,
+                subdomains: ['0', '1', '2', '3'],
+                attribution: '&copy; Google Maps'
+            });
+
+            L.control.layers({
+                'Street Map': streetLayer,
+                'Satellite Imagery': satelliteLayer
             }).addTo(dashboardMap);
 
             const assets = @json($assets);

@@ -277,12 +277,25 @@
             const map = L.map('asset-map').setView(center, 14);
 
             const proto = 'ht' + 'tps:';
-            const tilePath = [proto, '', '{s}.tile.openstreetmap.org', '{z}', '{x}', '{y}.png'].join('/');
+            const osmPath = [proto, '', '{s}.tile.openstreetmap.org', '{z}', '{x}', '{y}.png'].join('/');
+            const satPath = [proto, '', 'mt{s}.google.com', 'vt', 'lyrs=y&x={x}&y={y}&z={z}'].join('/');
 
-            L.tileLayer(tilePath, {
+            const streetLayer = L.tileLayer(osmPath, {
                 maxZoom: 19,
                 attribution: '&copy; OpenStreetMap contributors'
             }).addTo(map);
+
+            const satelliteLayer = L.tileLayer(satPath, {
+                maxZoom: 20,
+                subdomains: ['0', '1', '2', '3'],
+                attribution: '&copy; Google Maps'
+            });
+
+            L.control.layers({
+                'Street Map': streetLayer,
+                'Satellite Imagery': satelliteLayer
+            }).addTo(map);
+
 
             const assets = @json($assets);
             const markerLayer = L.layerGroup().addTo(map);
