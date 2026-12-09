@@ -128,12 +128,22 @@
                     </span>
 
                     <a id="export-geojson-btn" href="{{ route('assets.export.geojson') }}"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-md shadow-xs transition">
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-md shadow-xs transition">
                         <span>Export GeoJSON</span>
                     </a>
+
+                    <input type="file" id="geojson-overlay-input" accept=".geojson,.json,application/geo+json,application/json" class="hidden">
+                    <button type="button" onclick="document.getElementById('geojson-overlay-input').click()"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-800 hover:bg-gray-900 text-white text-xs font-semibold rounded-md shadow-xs transition">
+                        <span>Overlay .geojson</span>
+                    </button>
+
+                    <button type="button" id="clear-geojson-btn" onclick="clearGeoJsonOverlay()"
+                            class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold rounded-md transition">
+                        <span>Clear Overlay</span>
+                    </button>
                 </div>
 
-                
                 <div id="asset-map" style="height: 460px;" class="w-full rounded-md z-0"></div>
                     <div class="mt-2 flex items-center gap-4 text-xs text-gray-600 px-1">
                         <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span> Operational</span>
@@ -364,17 +374,16 @@
                 });
 
                 document.getElementById('visible-count').textContent = 'Showing ' + count + ' assets';
-            }
 
-                const exportBtn = document.getElementById('export-geojson-btn');
-                if (exportBtn) {
-                    const params = new URLSearchParams();
-                    if (cat) params.set('category', cat);
-                    if (st) params.set('status', st);
-                    const baseExportUrl = @json(route('assets.export.geojson'));
-                    exportBtn.href = params.toString() ? baseExportUrl + '?' + params.toString() : baseExportUrl;
+                    const exportBtn = document.getElementById('export-geojson-btn');
+                    if (exportBtn) {
+                        const params = new URLSearchParams();
+                        if (cat) params.set('category', cat);
+                        if (st) params.set('status', st);
+                        const baseExportUrl = @json(route('assets.export.geojson'));
+                        exportBtn.href = params.toString() ? baseExportUrl + '?' + params.toString() : baseExportUrl;
+                    }
                 }
-
 
             document.getElementById('filter-search').addEventListener('input', renderMapAndTable);
             document.getElementById('filter-category').addEventListener('change', renderMapAndTable);
@@ -394,6 +403,79 @@
                     draftPin = L.marker(e.latlng).addTo(map).bindPopup('New Asset Location').openPopup();
                 }
             });
+
+            let externalGeoJsonLayer = null;
+            const geoInput = document.getElementById('geojson-overlay-input');
+
+            if (geoInput) {
+                geoInput.addEventListener('change', (event) => {
+                    const file = event.target.files[0];
+                    if (!file) return;
+
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        try {
+                            const geoData = JSON.parse(e.target.result);
+                            if (externalGeoJsonLayer) {
+                                map.removeLayer(externalGeoJsonLayer);
+                            }
+
+                            externalGeoJsonLayer = L.geoJSON(geoData, {
+                                style: {
+                                    color: '#4f46e5',
+                                    weight: 2.5,
+                                    opacity: 0.9,
+                                    fillColor: '#6366f1',
+                                    fillOpacity: 0.15,
+                                    dashArray: '5, 5'
+                                },
+                                pointToLayer: (feature, latlng) => {
+                                    return L.circleMarker(latlng, {
+                                        radius: 7,
+                                        fillColor: '#4f46e5',
+                                        color: '#ffffff',
+                                        weight: 2,
+                                        fillOpacity: 0.85
+                                    });
+                                },
+                                onEachFeature: (feature, layer) => {
+                                    if (feature.properties) {
+                                        const lines = Object.entries(feature.properties)
+                                            .filter((entry) => entry[1] !== null && entry[1] !== '')
+                                            .slice(0, 6)
+                                            .map((entry) => '<strong>' + entry[0] + ':</strong> ' + entry[1]);
+                                        if (lines.length > 0) {
+                                            layer.bindPopup('<strong>Overlay Feature</strong><br>' + lines.join('<br>'));
+                                        }
+                                    }
+                                }
+                            }).addTo(map);
+
+                            const bounds = externalGeoJsonLayer.getBounds();
+                            if (bounds.isValid()) {
+                                map.fitBounds(bounds, { maxZoom: 16 });
+                            }
+
+                            const clearBtn = document.getElementById('clear-geojson-btn');
+                            if (clearBtn) clearBtn.classList.remove('hidden');
+                        } catch (err) {
+                            alert('Invalid GeoJSON file. Please select a valid .geojson or .json file.');
+                        }
+                        event.target.value = '';
+                    };
+                    reader.readAsText(file);
+                });
+            }
+
+            window.clearGeoJsonOverlay = () => {
+                if (externalGeoJsonLayer) {
+                    map.removeLayer(externalGeoJsonLayer);
+                    externalGeoJsonLayer = null;
+                }
+                const clearBtn = document.getElementById('clear-geojson-btn');
+                if (clearBtn) clearBtn.classList.add('hidden');
+            };
+
 
             window.flyToAsset = (lat, lng) => {
                 map.flyTo([lat, lng], 17);
