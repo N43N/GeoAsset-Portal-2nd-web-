@@ -21,6 +21,8 @@ Route::middleware('auth')->group(function () {
     Route::patch('/assets/{asset}', [AssetController::class, 'update'])->name('assets.update');
     Route::delete('/assets/{asset}', [AssetController::class, 'destroy'])->name('assets.destroy')->middleware('role:admin');
 
+    Route::get('/assets/export/geojson', [AssetController::class, 'exportGeoJson'])->name('assets.export.geojson');
+
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');

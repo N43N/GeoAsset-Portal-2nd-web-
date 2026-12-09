@@ -121,6 +121,18 @@
                         Showing {{ $assets->count() }} assets
                     </span>
                 </div>
+
+                <div class="flex items-center gap-3">
+                    <span id="visible-count" class="text-xs text-gray-500 font-medium">
+                        Showing {{ $assets->count() }} assets
+                    </span>
+
+                    <a id="export-geojson-btn" href="{{ route('assets.export.geojson') }}"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-md shadow-xs transition">
+                        <span>Export GeoJSON</span>
+                    </a>
+                </div>
+
                 
                 <div id="asset-map" style="height: 460px;" class="w-full rounded-md z-0"></div>
                     <div class="mt-2 flex items-center gap-4 text-xs text-gray-600 px-1">
@@ -353,6 +365,16 @@
 
                 document.getElementById('visible-count').textContent = 'Showing ' + count + ' assets';
             }
+
+                const exportBtn = document.getElementById('export-geojson-btn');
+                if (exportBtn) {
+                    const params = new URLSearchParams();
+                    if (cat) params.set('category', cat);
+                    if (st) params.set('status', st);
+                    const baseExportUrl = @json(route('assets.export.geojson'));
+                    exportBtn.href = params.toString() ? baseExportUrl + '?' + params.toString() : baseExportUrl;
+                }
+
 
             document.getElementById('filter-search').addEventListener('input', renderMapAndTable);
             document.getElementById('filter-category').addEventListener('change', renderMapAndTable);

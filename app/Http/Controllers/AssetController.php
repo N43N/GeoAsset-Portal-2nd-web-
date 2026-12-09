@@ -6,6 +6,7 @@ use App\Models\Asset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Illuminate\Http\Response;
 
 class AssetController extends Controller
 {
@@ -53,4 +54,57 @@ class AssetController extends Controller
 
         return back()->with('status', 'Asset removed.');
     }
+
+        public function exportGeoJson(Request $request): Response
+    {
+        $query = Asset::query()->latest();
+
+        if ($request->filled('category')) {
+            $query->where('category', $request->string('category'));
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->string('status'));
+        }
+
+        $features = $query->get()->map(function (Asset $asset) {
+            return [
+                'type' => 'Feature',
+                'geometry' => [
+                    'type' => 'Point',
+                    'coordinates' => [
+                        (float) $asset->longitude,
+                        (float) $asset->latitude,
+                    ],
+                ],
+                'properties' => [
+                    'id' => $asset->id,
+                    'asset_code' => $asset->asset_code,
+                    'name' => $asset->name,
+                    'category' => $asset->category,
+                    'status' => $asset->status,
+                    'notes' => $asset->notes,
+                    'updated_at' => $asset->updated_at?->toIso8601String(),
+                ],
+            ];
+        })->values();
+
+        $geoJson = [
+            'type' => 'FeatureCollection',
+            'name' => 'Nilai_Geospatial_Assets',
+            'features' => $features,
+        ];
+
+        $filename = 'nilai-assets-' . now()->format('Y-m-d-His') . '.geojson';
+
+        return response(
+            json_encode($geoJson, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES),
+            200,
+            [
+                'Content-Type' => 'application/geo+json',
+                'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            ]
+        );
+    }
+
 }
