@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class InspectionController extends Controller
 {
@@ -27,6 +28,55 @@ class InspectionController extends Controller
         $assets = Asset::orderBy('asset_code')->get();
 
         return view('inspections.index', compact('inspections', 'assets'));
+    }
+
+        public function exportCsv(Request $request): StreamedResponse
+    {
+        $query = Inspection::with(['asset', 'user'])->latest('inspected_at');
+
+        if ($request->filled('asset_id')) {
+            $query->where('asset_id', $request->integer('asset_id'));
+        }
+
+        if ($request->filled('condition_status')) {
+            $query->where('condition_status', $request->string('condition_status'));
+        }
+
+        $inspections = $query->get();
+        $filename = 'field-inspections-' . now()->format('Y-m-d-His') . '.csv';
+
+        return response()->streamDownload(function () use ($inspections) {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, [
+                'Inspection ID',
+                'Inspected At',
+                'Asset Code',
+                'Asset Name',
+                'Category',
+                'Condition Status',
+                'Remarks',
+                'Inspector',
+                'Has Photo Evidence',
+            ]);
+
+            foreach ($inspections as $log) {
+                fputcsv($handle, [
+                    $log->id,
+                    $log->inspected_at?->format('Y-m-d H:i:s'),
+                    $log->asset->asset_code ?? 'N/A',
+                    $log->asset->name ?? 'Deleted Asset',
+                    $log->asset->category ?? 'N/A',
+                    $log->condition_status,
+                    $log->remarks,
+                    $log->user->name ?? 'System',
+                    $log->photo_path ? 'Yes' : 'No',
+                ]);
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv',
+        ]);
     }
 
     public function create(Request $request): View

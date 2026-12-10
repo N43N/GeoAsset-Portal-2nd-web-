@@ -27,6 +27,8 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
+    Route::get('/inspections/export/csv', [InspectionController::class, 'exportCsv'])->name('inspections.export.csv');
+
     Route::get('/inspections', [InspectionController::class, 'index'])->name('inspections.index');
     Route::get('/inspections/create', [InspectionController::class, 'create'])->name('inspections.create');
     Route::post('/inspections', [InspectionController::class, 'store'])->name('inspections.store');

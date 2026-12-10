@@ -5,12 +5,30 @@
                 <h2 class="font-semibold text-xl text-gray-800 leading-tight">Field Inspection History</h2>
                 <p class="text-xs text-gray-500 mt-0.5">Chronological audit log of on-site asset inspections and photo evidence</p>
             </div>
-            <a href="{{ route('inspections.create') }}"
-                class="inline-flex items-center px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg shadow-xs transition">
-                + Log New Inspection
-            </a>
+            <div class="flex flex-wrap items-center gap-2 no-print">
+                <a href="{{ route('inspections.export.csv', request()->query()) }}"
+                    class="inline-flex items-center px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-xs transition">
+                    Export CSV
+                </a>
+                <button type="button" onclick="window.print()"
+                    class="inline-flex items-center px-3.5 py-2 bg-gray-800 hover:bg-gray-900 text-white text-xs font-semibold rounded-lg shadow-xs transition">
+                    Print / Save PDF
+                </button>
+                <a href="{{ route('inspections.create') }}"
+                    class="inline-flex items-center px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg shadow-xs transition">
+                    + Log New Inspection
+                </a>
+            </div>
         </div>
     </x-slot>
+
+    <style>
+        @media print {
+            nav, .no-print, form { display: none !important; }
+            body { background: #ffffff !important; }
+        }
+    </style>
+
 
     <div class="py-6">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-5">
@@ -69,7 +87,8 @@
                                 <th class="px-4 py-3 text-right">Action</th>
                             </tr>
                         </thead>
-                                                <tbody class="divide-y divide-gray-100 bg-white">
+                        
+                        <tbody class="divide-y divide-gray-100 bg-white">
                             @forelse ($inspections as $inspection)
                                 @php
                                     $badgeClass = match ($inspection->condition_status) {
