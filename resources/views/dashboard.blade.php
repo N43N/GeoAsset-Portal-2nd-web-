@@ -288,5 +288,17 @@
             if (bounds.length > 0) {
                 dashboardMap.fitBounds(bounds, { maxZoom: 15 });
             }
+            
+            const legend = L.control({ position: 'bottomleft' });
+            legend.onAdd = function () {
+                const div = L.DomUtil.create('div', 'bg-white/95 border border-gray-200 rounded-lg shadow-md px-3 py-2 text-[11px] text-gray-700');
+                div.innerHTML =
+                    '<div style="font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:0.05em;color:#4b5563;margin-bottom:4px;">Asset Status Legend</div>' +
+                    '<div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;"><span style="width:9px;height:9px;border-radius:9999px;background:#10b981;display:inline-block;"></span> Operational</div>' +
+                    '<div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;"><span style="width:9px;height:9px;border-radius:9999px;background:#f43f5e;display:inline-block;"></span> Needs Repair</div>' +
+                    '<div style="display:flex;align-items:center;gap:6px;"><span style="width:9px;height:9px;border-radius:9999px;background:#f59e0b;display:inline-block;"></span> Under Maintenance</div>';
+                return div;
+            };
+            legend.addTo(dashboardMap);
         });
     </script>

@@ -2,9 +2,20 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between h-16">
             <div class="flex">
+
+                <!-- Logo & Portal Branding -->
                 <div class="shrink-0 flex items-center">
-                    <a href="{{ route('dashboard') }}">
-                        <x-application-logo class="block h-9 w-auto fill-current text-gray-800" />
+                    <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 group">
+                        <x-application-logo class="block h-9 w-9 shadow-xs transition group-hover:scale-105" />
+                        <div class="leading-tight">
+                            <div class="flex items-center gap-1.5">
+                                <span class="font-bold text-sm tracking-tight text-gray-900">GeoAsset</span>
+                                <span class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                    Nilai GIS
+                                </span>
+                            </div>
+                            <div class="text-[10px] font-medium text-gray-400">Field Operations Portal</div>
+                        </div>
                     </a>
                 </div>
 
