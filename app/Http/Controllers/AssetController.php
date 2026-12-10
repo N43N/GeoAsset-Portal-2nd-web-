@@ -12,9 +12,12 @@ class AssetController extends Controller
 {
     public function index(): View
     {
-        $assets = Asset::with('user')->latest()->get();
+        $assets = Asset::latest()->get();
 
-        return view('assets.index', compact('assets'));
+        $nextNumber = (Asset::max('id') ?? 0) + 1;
+        $nextAssetCode = 'AST-NL-' . str_pad((string) $nextNumber, 3, '0', STR_PAD_LEFT);
+
+        return view('assets.index', compact('assets', 'nextAssetCode'));
     }
 
     public function store(Request $request): RedirectResponse

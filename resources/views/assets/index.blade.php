@@ -38,13 +38,13 @@
                         @csrf
                         <div>
                             <label class="block text-xs font-medium text-gray-700">Asset Code</label>
-                            <input type="text" name="asset_code" placeholder="AST-NL-004" required
+                            <input type="text" name="asset_code" required id="asset_code" value="{{ old('asset_code', $nextAssetCode) }}"
                                 class="mt-1 block w-full rounded-md border-gray-300 text-sm shadow-sm">
                         </div>
 
                         <div>
                             <label class="block text-xs font-medium text-gray-700">Asset Name</label>
-                            <input type="text" name="name" placeholder="Jalan BBN 1/2 Lamp Post" required
+                            <input type="text" name="name" placeholder="Jalan BBN 1/2 Lamp Post" required id="name"
                                 class="mt-1 block w-full rounded-md border-gray-300 text-sm shadow-sm">
                         </div>
 
@@ -71,12 +71,12 @@
                         <div class="grid grid-cols-2 gap-2">
                             <div>
                                 <label class="block text-xs font-medium text-gray-700">Latitude</label>
-                                <input type="text" id="lat-input" name="latitude" value="2.8185000" required
+                                <input type="text" id="lat-input" name="latitude" value="2.8185000" required id="latitude"
                                     class="mt-1 block w-full rounded-md border-gray-300 text-sm bg-gray-50 shadow-sm">
                             </div>
                             <div>
                                 <label class="block text-xs font-medium text-gray-700">Longitude</label>
-                                <input type="text" id="lng-input" name="longitude" value="101.7972000" required
+                                <input type="text" id="lng-input" name="longitude" value="101.7972000" required id="longitude"
                                     class="mt-1 block w-full rounded-md border-gray-300 text-sm bg-gray-50 shadow-sm">
                             </div>
                         </div>
@@ -123,10 +123,7 @@
                 </div>
 
                 <div class="flex items-center gap-3">
-                    <span id="visible-count" class="text-xs text-gray-500 font-medium">
-                        Showing {{ $assets->count() }} assets
-                    </span>
-
+                    
                     <a id="export-geojson-btn" href="{{ route('assets.export.geojson') }}"
                         class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-md shadow-xs transition">
                         <span>Export GeoJSON</span>
@@ -391,16 +388,51 @@
             renderMapAndTable();
 
             let draftPin = null;
+            const nextAssetCode = @json($nextAssetCode);
+            const reverseGeoBase = ['ht' + 'tps:', '', 'nominatim.openstreetmap.org', 'reverse'].join('/');
+
+            window.fillNewAssetForm = async (lat, lng) => {
+                const codeInput = document.getElementById('asset_code');
+                const nameInput = document.getElementById('name');
+                const latInput = document.getElementById('lat-input');
+                const lngInput = document.getElementById('lng-input');
+
+                if (latInput) latInput.value = Number(lat).toFixed(7);
+                if (lngInput) lngInput.value = Number(lng).toFixed(7);
+                if (codeInput) codeInput.value = nextAssetCode;
+
+                if (nameInput) {
+                    nameInput.value = 'Detecting Nilai street/landmark...';
+                    try {
+                        const res = await fetch(reverseGeoBase + '?format=jsonv2&lat=' + lat + '&lon=' + lng);
+                        const data = await res.json();
+                        const addr = data.address || {};
+                        const placeName = addr.amenity || addr.building || addr.road || addr.suburb || 'Nilai Asset';
+                        nameInput.value = placeName;
+                    } catch (e) {
+                        nameInput.value = '';
+                    }
+                    nameInput.focus();
+                }
+            };
+
             map.on('click', (e) => {
-                const lat = e.latlng.lat.toFixed(7);
-                const lng = e.latlng.lng.toFixed(7);
-                document.getElementById('lat-input').value = lat;
-                document.getElementById('lng-input').value = lng;
+                const { lat, lng } = e.latlng;
+                const popupHtml = '<div style="text-align:center;font-size:12px;">' +
+                    '<strong>New Asset Location</strong><br>' +
+                    '<small style="color:#6b7280;">' + lat.toFixed(5) + ', ' + lng.toFixed(5) + '</small>' +
+                    '<div style="margin-top:6px;">' +
+                        '<button type="button" onclick="fillNewAssetForm(' + lat + ', ' + lng + ')" ' +
+                        'style="background:#4f46e5;color:#ffffff;border:none;border-radius:6px;padding:5px 10px;font-size:11px;font-weight:600;cursor:pointer;">' +
+                        'Auto-Fill Form (' + nextAssetCode + ')' +
+                        '</button>' +
+                    '</div>' +
+                '</div>';
 
                 if (draftPin) {
-                    draftPin.setLatLng(e.latlng);
+                    draftPin.setLatLng(e.latlng).setPopupContent(popupHtml).openPopup();
                 } else {
-                    draftPin = L.marker(e.latlng).addTo(map).bindPopup('New Asset Location').openPopup();
+                    draftPin = L.marker(e.latlng).addTo(map).bindPopup(popupHtml).openPopup();
                 }
             });
 
