@@ -139,6 +139,29 @@
                             class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold rounded-md transition">
                         <span>Clear Overlay</span>
                     </button>
+
+                    <div class="flex items-center gap-1.5 border-l border-gray-200 pl-3">
+                        <select id="buffer-radius" class="rounded-md border-gray-300 text-xs py-1.5 pl-2.5 pr-7 focus:border-indigo-500 focus:ring-indigo-500">
+                            <option value="500">500 m</option>
+                            <option value="1000" selected>1 km</option>
+                            <option value="2000">2 km</option>
+                        </select>
+
+                        <button type="button" id="toggle-buffer-btn" onclick="toggleBufferMode()"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-md shadow-xs transition">
+                            <span>Buffer Check: OFF</span>
+                        </button>
+
+                        <button type="button" id="clear-buffer-btn" onclick="clearBufferZone()"
+                                class="hidden inline-flex items-center px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold rounded-md transition">
+                            <span>Clear</span>
+                        </button>
+                    </div>
+
+                </div>
+
+                <div id="buffer-result-banner" class="hidden mb-3 rounded-lg bg-indigo-50 border border-indigo-200 px-3.5 py-2 text-xs text-indigo-900 flex items-center justify-between">
+                    <span id="buffer-result-text" class="font-medium"></span>
                 </div>
 
                 <div id="asset-map" style="height: 460px;" class="w-full rounded-md z-0"></div>
@@ -416,7 +439,83 @@
                 }
             };
 
+            let bufferMode = false;
+            let bufferCircle = null;
+            let bufferCenterMarker = null;
+            let lastBufferLatLng = null;
+
+            window.toggleBufferMode = () => {
+                bufferMode = !bufferMode;
+                const btn = document.getElementById('toggle-buffer-btn');
+                if (bufferMode) {
+                    btn.innerHTML = '<span>Buffer Check: ON (Click Map)</span>';
+                    btn.classList.remove('bg-indigo-600', 'hover:bg-indigo-700');
+                    btn.classList.add('bg-amber-600', 'hover:bg-amber-700');
+                } else {
+                    btn.innerHTML = '<span>Buffer Check: OFF</span>';
+                    btn.classList.remove('bg-amber-600', 'hover:bg-amber-700');
+                    btn.classList.add('bg-indigo-600', 'hover:bg-indigo-700');
+                }
+            };
+
+            function drawBufferAt(latlng) {
+                lastBufferLatLng = latlng;
+                const radiusMeters = Number(document.getElementById('buffer-radius').value || 1000);
+
+                if (bufferCircle) map.removeLayer(bufferCircle);
+                if (bufferCenterMarker) map.removeLayer(bufferCenterMarker);
+
+                bufferCircle = L.circle(latlng, {
+                    radius: radiusMeters,
+                    color: '#4f46e5',
+                    weight: 2,
+                    fillColor: '#6366f1',
+                    fillOpacity: 0.14
+                }).addTo(map);
+
+                bufferCenterMarker = L.circleMarker(latlng, {
+                    radius: 6,
+                    fillColor: '#4f46e5',
+                    color: '#ffffff',
+                    weight: 2,
+                    fillOpacity: 1
+                }).addTo(map).bindTooltip('Buffer Center (' + (radiusMeters >= 1000 ? (radiusMeters / 1000) + ' km' : radiusMeters + ' m') + ')');
+
+                const insideAssets = assets.filter((a) => {
+                    const d = map.distance(latlng, L.latLng(Number(a.latitude), Number(a.longitude)));
+                    return d <= radiusMeters;
+                });
+
+                const labelDist = radiusMeters >= 1000 ? (radiusMeters / 1000) + ' km' : radiusMeters + ' m';
+                const namesList = insideAssets.length > 0
+                    ? ' — ' + insideAssets.map((a) => a.asset_code + ' (' + a.name + ')').join(', ')
+                    : '';
+
+                document.getElementById('buffer-result-text').textContent =
+                    'Proximity Analysis: ' + insideAssets.length + ' asset(s) within ' + labelDist + ' radius' + namesList;
+                document.getElementById('buffer-result-banner').classList.remove('hidden');
+                document.getElementById('clear-buffer-btn').classList.remove('hidden');
+            }
+
+            document.getElementById('buffer-radius').addEventListener('change', () => {
+                if (lastBufferLatLng) drawBufferAt(lastBufferLatLng);
+            });
+
+            window.clearBufferZone = () => {
+                if (bufferCircle) map.removeLayer(bufferCircle);
+                if (bufferCenterMarker) map.removeLayer(bufferCenterMarker);
+                bufferCircle = null;
+                bufferCenterMarker = null;
+                lastBufferLatLng = null;
+                document.getElementById('buffer-result-banner').classList.add('hidden');
+                document.getElementById('clear-buffer-btn').classList.add('hidden');
+            };
+
             map.on('click', (e) => {
+                if (bufferMode) {
+                    drawBufferAt(e.latlng);
+                    return;
+                }
                 const { lat, lng } = e.latlng;
                 const popupHtml = '<div style="text-align:center;font-size:12px;">' +
                     '<strong>New Asset Location</strong><br>' +
@@ -531,7 +630,9 @@
 
             const legend = L.control({ position: 'bottomleft' });
             legend.onAdd = function () {
-                const div = L.DomUtil.create('div', 'bg-white/95 border border-gray-200 rounded-lg shadow-md px-3 py-2 text-[11px] text-gray-700');
+                const div = L.DomUtil.create('div', 'border border-gray-200 rounded-lg shadow-md text-[11px] text-gray-700');
+                div.style.background = 'rgba(255, 255, 255, 0.95)';
+                div.style.padding = '8px 12px';
                 div.innerHTML =
                     '<div style="font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:0.05em;color:#4b5563;margin-bottom:4px;">Asset Status Legend</div>' +
                     '<div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;"><span style="width:9px;height:9px;border-radius:9999px;background:#10b981;display:inline-block;"></span> Operational</div>' +
